@@ -64,11 +64,11 @@ export const cricketApi = {
   getLeaderboard: (matchId) =>
     apiClient.get(`/matches/${encodeURIComponent(matchId)}/leaderboard`),
 
-  // Fan Zone Chat
+  // Fan Zone Chat / Social Posts
   getChatHistory: (matchId) =>
     apiClient.get(`/matches/${encodeURIComponent(matchId)}/chat`),
-  postChat: (matchId, text) =>
-    apiClient.post(`/matches/${encodeURIComponent(matchId)}/chat`, { text }),
+  postChat: (matchId, text, extra = {}) =>
+    apiClient.post(`/matches/${encodeURIComponent(matchId)}/chat`, { text, ...extra }),
 
   // Ask the Match — Grounded Gemini AI Endpoint
   askMatch: (matchId, question) =>

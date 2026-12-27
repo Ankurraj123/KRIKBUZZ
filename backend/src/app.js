@@ -23,6 +23,15 @@ export function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      service: 'krikbuzz-live-api',
+      status: 'ok',
+      health: '/api/health',
+      matches: '/api/matches',
+    });
+  });
+
   app.use('/api', apiRouter);
 
   app.use(notFoundHandler);

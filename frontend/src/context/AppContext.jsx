@@ -96,6 +96,27 @@ export function AppProvider({ children }) {
       return false;
     }
   });
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('krikbuzz_theme') === 'cricbuzz' ? 'cricbuzz' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('theme-cricbuzz', theme === 'cricbuzz');
+    try {
+      localStorage.setItem('krikbuzz_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'cricbuzz' : 'dark'));
+  }, []);
+
   const [selectedMatchId, setSelectedMatchId] = useState('ind-aus-t20-1');
 
   // Auth state
@@ -241,6 +262,8 @@ export function AppProvider({ children }) {
             tag: m.tag || (m.userRole === 'admin' ? 'ADMIN' : 'FAN'),
             color: m.userRole === 'admin' ? 'from-amber-400 to-orange-400' : 'from-blue-500 to-cyan-400',
             text: m.text,
+            category: m.category || 'match',
+            imageUrl: m.imageUrl || '',
             time: new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             isMe: m.userId === userRef.current?.id,
           }))
@@ -322,7 +345,9 @@ export function AppProvider({ children }) {
   // Connect native WebSocket `/ws?matchId=<id>&since=<seq>` when in live mode
   useEffect(() => {
     if (backendMode !== 'live') return undefined;
-    const activeId = matches.some((m) => m.id === selectedMatchId) ? selectedMatchId : 'demo';
+    const activeMatch = matches.find((m) => m.id === selectedMatchId);
+    const activeId = activeMatch ? activeMatch.id : 'demo';
+    const initialSince = Math.max(0, (activeMatch?.lastSeq || 0) - 40);
 
     if (wsRef.current) {
       wsRef.current.close();
@@ -333,7 +358,7 @@ export function AppProvider({ children }) {
 
     const handle = createMatchWebSocket({
       matchId: activeId,
-      initialSince: 0,
+      initialSince,
       onStatusChange: (status) => setWsStatus(status),
       onBall: (ball, seq, replayed) => {
         setLastSeq(seq);
@@ -424,6 +449,8 @@ export function AppProvider({ children }) {
                   ? 'from-amber-400 to-orange-400'
                   : 'from-[#00e676] to-teal-400',
               text: msg.text,
+              category: msg.category || 'match',
+              imageUrl: msg.imageUrl || '',
               time: new Date(msg.createdAt || Date.now()).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -614,27 +641,34 @@ export function AppProvider({ children }) {
     [backendMode, matches, predictionLocked, refreshLeaderboard, refreshMyPredictions, selectedMatchId, showToast, user]
   );
 
-  // Fan Zone chat send
+  // Fan Zone chat / social post send
   const sendChatMessage = useCallback(
-    async (text) => {
+    async (text, options = {}) => {
       const trimmed = String(text || '').trim();
       if (!trimmed) return { ok: false };
       setChatError('');
 
       if (backendMode === 'live') {
         if (!user) {
-          const msg = 'Please log in to post in Fan Zone chat.';
+          const msg = 'Please log in to post in the Fan Zone.';
           setChatError(msg);
           showToast(msg, 'warn');
           return { ok: false, error: msg };
         }
         try {
-          await cricketApi.postChat(selectedMatchId, trimmed);
+          await cricketApi.postChat(selectedMatchId, trimmed, {
+            category: options.category || 'match',
+            imageUrl: options.imageUrl || '',
+          });
           return { ok: true };
         } catch (err) {
-          setChatError(err.message);
-          showToast(err.message, 'warn');
-          return { ok: false, error: err.message };
+          const friendly =
+            err.status === 503
+              ? 'AI moderation is briefly busy — please try posting again in a moment.'
+              : err.message;
+          setChatError(friendly);
+          showToast(friendly, 'warn');
+          return { ok: false, error: friendly };
         }
       }
 
@@ -646,6 +680,8 @@ export function AppProvider({ children }) {
         tag: user?.role === 'admin' ? 'ADMIN' : 'IND',
         color: 'from-[#00e676] to-teal-400',
         text: trimmed,
+        category: options.category || 'match',
+        imageUrl: options.imageUrl || '',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isMe: true,
       };
@@ -894,6 +930,8 @@ export function AppProvider({ children }) {
     triggerSimulatedBall,
     toast,
     showToast,
+    theme,
+    toggleTheme,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

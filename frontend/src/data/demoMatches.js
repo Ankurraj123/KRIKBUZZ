@@ -224,6 +224,7 @@ export const FEATURED_NEWS = [
     readTime: '3 min read',
     timeAgo: '14m ago',
     category: 'India Men',
+    image: '/images/team-india.jpg',
     highlight: true,
     accent: 'from-emerald-500/25 via-cyan-500/10 to-navy-900',
   },
@@ -237,6 +238,7 @@ export const FEATURED_NEWS = [
     readTime: '4 min read',
     timeAgo: '41m ago',
     category: 'India Women',
+    image: '/images/bat-ball-turf.jpg',
     highlight: false,
     accent: 'from-sky-500/20 via-indigo-500/10 to-navy-900',
   },
@@ -250,6 +252,7 @@ export const FEATURED_NEWS = [
     readTime: '5 min read',
     timeAgo: '2h ago',
     category: 'AI Analytics',
+    image: '/images/stadium-sunset.jpg',
     highlight: false,
     accent: 'from-violet-500/20 via-emerald-500/10 to-navy-900',
   },
@@ -263,14 +266,66 @@ export const FEATURED_NEWS = [
     readTime: '3 min read',
     timeAgo: '3h ago',
     category: 'International',
+    image: '/images/trophy-day.jpg',
     highlight: false,
     accent: 'from-amber-500/20 via-slate-500/10 to-navy-900',
   },
 ];
 
+export const FEATURED_HIGHLIGHTS = [
+  {
+    id: 'hl-1',
+    title: 'Pandya & Jadeja take on the death overs',
+    match: 'IND vs AUS · 3rd T20I',
+    duration: '04:18',
+    image: '/images/action-batter.jpg',
+    targetMatchId: 'ind-aus-t20-1',
+  },
+  {
+    id: 'hl-2',
+    title: 'Bumrah & pace attack swing momentum back',
+    match: 'IND vs AUS · Series Highlight',
+    duration: '03:42',
+    image: '/images/action-bowler.jpg',
+    targetMatchId: 'ind-aus-t20-1',
+  },
+  {
+    id: 'hl-3',
+    title: 'Inside Wankhede: Roaring crowd reacts to every six',
+    match: 'Stadium Atmosphere',
+    duration: '02:55',
+    image: '/images/fans-cheering.jpg',
+    targetMatchId: 'ind-aus-t20-1',
+  },
+];
+
+export const FEATURED_TOURNAMENTS = [
+  {
+    id: 'tour-1',
+    name: 'Australia Tour of India',
+    meta: '3 T20Is · Live Now',
+    image: '/images/stadium-night.jpg',
+    filter: 'india-men',
+  },
+  {
+    id: 'tour-2',
+    name: 'Women’s Bilateral Series',
+    meta: '3 ODIs · Bengaluru & Mumbai',
+    image: '/images/stadium-sunset.jpg',
+    filter: 'india-women',
+  },
+  {
+    id: 'tour-3',
+    name: 'World Test Championship',
+    meta: '2025–27 Cycle · Cape Town',
+    image: '/images/trophy-day.jpg',
+    filter: 'international',
+  },
+];
+
 export const QUICK_LINKS = [
   { id: 'all', label: 'All Matches', filter: 'all' },
-  { id: 'india-men', label: '🇮🇳 India Men', filter: 'india-men' },
-  { id: 'india-women', label: '🇮🇳 India Women', filter: 'india-women' },
-  { id: 'international', label: '🌍 International', filter: 'international' },
+  { id: 'india-men', label: 'India Men', filter: 'india-men' },
+  { id: 'india-women', label: 'India Women', filter: 'india-women' },
+  { id: 'international', label: 'International', filter: 'international' },
 ];

@@ -165,17 +165,17 @@ export const INITIAL_PREDICTION_HISTORY = [
     pick: '11+',
     actual: '14 runs',
     status: 'won',
-    points: '+120',
+    points: '+10',
     time: '3m ago',
   },
   {
     id: 'ph-2',
     match: 'IND vs AUS · 3rd T20I',
     over: 'Over 16',
-    pick: '6–10',
+    pick: '6-10',
     actual: '11 runs',
-    status: 'lost',
-    points: '0',
+    status: 'won',
+    points: '+3',
     time: '8m ago',
   },
   {
@@ -185,17 +185,17 @@ export const INITIAL_PREDICTION_HISTORY = [
     pick: '11+',
     actual: '13 runs',
     status: 'won',
-    points: '+120',
+    points: '+10',
     time: '13m ago',
   },
   {
     id: 'ph-4',
     match: 'IND vs AUS · 3rd T20I',
     over: 'Over 14',
-    pick: '6–10',
-    actual: '7 runs',
-    status: 'won',
-    points: '+80',
+    pick: '0-5',
+    actual: '12 runs',
+    status: 'lost',
+    points: '0',
     time: '18m ago',
   },
 ];
@@ -255,14 +255,13 @@ export const INITIAL_AI_MESSAGES = [
     id: 'ai-welcome',
     role: 'assistant',
     content:
-      'Welcome to **Ask the Match**! I’m Krikbuzz AI (demo mode — ready for Gemini API integration). Ask me anything about the selected demo match, player stats, run rates, partnerships, or chase equations.',
+      'Hi! I’m Krikbuzz Assistant. Ask me about the current score, top scorer, run rate, wickets, partnerships, or who holds the edge in this match.',
     time: 'Ready',
   },
 ];
 
 /**
- * Generates contextual demo replies based on live app match state.
- * Replace with `api.askMatchAI(...)` calling Express + Gemini API in production.
+ * Generates contextual match replies based on current app match state when backend AI is offline.
  */
 export function buildDemoAIResponse(question, match, scorecard) {
   const q = question.toLowerCase();
@@ -271,8 +270,8 @@ export function buildDemoAIResponse(question, match, scorecard) {
   const topScorer = [...batters].sort((a, b) => b.runs - a.runs)[0];
 
   if (q.includes('top scorer') || q.includes('highest') || q.includes('most runs')) {
-    if (!topScorer) return `No batting data is loaded for ${match.series} yet.`;
-    return `In this **demo match** (${match.teamA.shortName} vs ${match.teamB.shortName}), the top scorer for ${battingTeam.name} is **${topScorer.name}** with **${topScorer.runs} runs off ${topScorer.balls} balls** (${topScorer.fours}×4, ${topScorer.sixes}×6, SR ${topScorer.sr}) — currently *${topScorer.status}*.`;
+    if (!topScorer) return `No batting scorecard is available for ${match.series} yet.`;
+    return `The top scorer for ${battingTeam.name} is **${topScorer.name}** with **${topScorer.runs} runs off ${topScorer.balls} balls** (${topScorer.fours}×4, ${topScorer.sixes}×6, SR ${topScorer.sr}) — currently *${topScorer.status}*.`;
   }
 
   if (q.includes('run rate') || q.includes('crr') || q.includes('rrr') || q.includes('required')) {
@@ -295,10 +294,10 @@ export function buildDemoAIResponse(question, match, scorecard) {
     return `The current unbeaten partnership is **${p.runs} runs off ${p.balls} balls** between **${p.batters}**.`;
   }
 
-  if (q.includes('win') || q.includes('predict') || q.includes('who will')) {
+  if (q.includes('win') || q.includes('predict') || q.includes('who will') || q.includes('chance')) {
     const entries = Object.entries(match.winProbability || {});
     if (entries.length === 2) {
-      return `According to our **demo win probability model**, ${entries[0][0]} sit at **${entries[0][1]}%** and ${entries[1][0]} at **${entries[1][1]}%**. ${match.statusText}.`;
+      return `Right now, win probability stands at **${entries[0][0]} ${entries[0][1]}%** vs **${entries[1][0]} ${entries[1][1]}%**. ${match.statusText}.`;
     }
   }
 
@@ -309,5 +308,15 @@ export function buildDemoAIResponse(question, match, scorecard) {
     }
   }
 
-  return `Based on the **demo match data** for **${match.teamA.shortName} vs ${match.teamB.shortName}** (${match.series}):\n\n• Score: **${battingTeam.score}** in **${battingTeam.overs} overs** (CRR ${battingTeam.crr})\n• Top scorer: **${topScorer ? `${topScorer.name} (${topScorer.runs}*)` : 'N/A'}**\n• Status: ${match.statusText}\n\n*Tip: Connect the Gemini API endpoint in \`src/services/api.js\` for free-form tactical analysis.*`;
+  if (q.includes('extra') || q.includes('wide') || q.includes('no ball') || q.includes('no-ball')) {
+    const extras = scorecard?.inningsStats?.extras;
+    if (extras) return `Extras in this innings: **${extras}**.`;
+  }
+
+  if (q.includes('boundar') || q.includes('four') || q.includes('six')) {
+    const stats = scorecard?.inningsStats;
+    if (stats) return `${battingTeam.name} have hit **${stats.foursTotal} fours** and **${stats.sixesTotal} sixes** in this innings so far.`;
+  }
+
+  return `Here’s the latest from **${match.teamA.shortName} vs ${match.teamB.shortName}**:\n\n• Score: **${battingTeam.score}** in **${battingTeam.overs} overs** (CRR ${battingTeam.crr})\n• Top scorer: **${topScorer ? `${topScorer.name} (${topScorer.runs}${topScorer.isOut ? '' : '*'})` : 'N/A'}**\n• Situation: ${match.statusText.replace(/^DEMO LIVE\s*·\s*/i, '')}\n\nTry asking about the **top scorer**, **run rate**, **wickets**, **current bowler**, or **partnership**.`;
 }

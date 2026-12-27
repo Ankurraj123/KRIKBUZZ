@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, UserPlus, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import SafeImage from '../components/SafeImage';
 
 export default function Signup() {
   const { signup, backendMode, authError } = useApp();
@@ -39,110 +40,102 @@ export default function Signup() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center">
-      <div className="glass-panel rounded-3xl border-slate-700/70 p-7 sm:p-8">
-        <div className="text-center">
-          <span className="inline-block rounded-full bg-[#00e676]/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#00ff87]">
-            {backendMode === 'live' ? 'Create Fan Account' : 'Demo Fallback Signup'}
-          </span>
-          <h1 className="mt-3 font-display text-2xl font-extrabold text-white">
-            Create your account
-          </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Public signup always creates a Fan account. Admins are provisioned securely on the server.
-          </p>
+    <div className="mx-auto my-6 max-w-4xl overflow-hidden rounded-xl border border-[#26303b] bg-[#161c22]">
+      <div className="grid grid-cols-1 md:grid-cols-12">
+        {/* Photo Panel */}
+        <div className="hero-banner relative hidden min-h-[480px] md:col-span-5 md:block">
+          <SafeImage
+            src="/images/fans-cheering.jpg"
+            alt="Cricket fans cheering in the stands"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0d1116]/90 via-[#0d1116]/35 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 p-6">
+            <p className="font-display text-lg font-bold text-white">Join the crowd.</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              Predict every over, compete on the leaderboard, and discuss matches live with fellow fans.
+            </p>
+          </div>
         </div>
 
-        {authError && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{authError}</span>
-          </div>
-        )}
+        {/* Form Panel */}
+        <div className="p-7 sm:p-10 md:col-span-7">
+          <h1 className="font-display text-2xl font-bold text-white">Create your account</h1>
+          <p className="mt-1 text-sm text-[#9aa6b2]">
+            {backendMode === 'live'
+              ? 'Sign up free as a cricket fan.'
+              : 'Preview mode — creates a local fan session.'}
+          </p>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
-          <div>
-            <label htmlFor="signup-name" className="mb-1.5 block text-xs font-semibold text-slate-300">
-              Full Name
-            </label>
-            <div className="relative">
-              <User className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
+          {authError && (
+            <div className="mt-4 flex items-center gap-2 rounded-md border border-[#dc2626]/40 bg-[#dc2626]/10 px-3.5 py-2.5 text-xs text-red-300">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            <div>
+              <label htmlFor="signup-name" className="mb-1.5 block text-xs font-medium text-[#cbd5e1]">
+                Full name
+              </label>
               <input
                 id="signup-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Virat Fan"
-                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-900 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition focus:border-[#00e676]"
+                placeholder="Your name"
+                className="h-10 w-full rounded-md border border-[#26303b] bg-[#101418] px-3.5 text-sm text-white placeholder-[#6b7785] outline-none focus:border-[#16a34a]"
               />
+              {errors.name && <p className="mt-1 text-xs text-red-400">{errors.name}</p>}
             </div>
-            {errors.name && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-rose-400">
-                <AlertCircle className="h-3 w-3" /> {errors.name}
-              </p>
-            )}
-          </div>
 
-          <div>
-            <label htmlFor="signup-email" className="mb-1.5 block text-xs font-semibold text-slate-300">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
+            <div>
+              <label htmlFor="signup-email" className="mb-1.5 block text-xs font-medium text-[#cbd5e1]">
+                Email
+              </label>
               <input
                 id="signup-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@krikbuzz.live"
-                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-900 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition focus:border-[#00e676]"
+                placeholder="you@example.com"
+                className="h-10 w-full rounded-md border border-[#26303b] bg-[#101418] px-3.5 text-sm text-white placeholder-[#6b7785] outline-none focus:border-[#16a34a]"
               />
+              {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email}</p>}
             </div>
-            {errors.email && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-rose-400">
-                <AlertCircle className="h-3 w-3" /> {errors.email}
-              </p>
-            )}
-          </div>
 
-          <div>
-            <label htmlFor="signup-password" className="mb-1.5 block text-xs font-semibold text-slate-300">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
+            <div>
+              <label htmlFor="signup-password" className="mb-1.5 block text-xs font-medium text-[#cbd5e1]">
+                Password
+              </label>
               <input
                 id="signup-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="h-11 w-full rounded-xl border border-slate-700 bg-slate-900 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition focus:border-[#00e676]"
+                className="h-10 w-full rounded-md border border-[#26303b] bg-[#101418] px-3.5 text-sm text-white placeholder-[#6b7785] outline-none focus:border-[#16a34a]"
               />
+              {errors.password && <p className="mt-1 text-xs text-red-400">{errors.password}</p>}
             </div>
-            {errors.password && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-rose-400">
-                <AlertCircle className="h-3 w-3" /> {errors.password}
-              </p>
-            )}
-          </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#00e676] text-sm font-bold text-[#050811] transition hover:bg-[#00ff87] electric-glow disabled:opacity-60"
-          >
-            <UserPlus className="h-4 w-4" />
-            {submitting ? 'Creating Account…' : 'Create Fan Account'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="mt-2 h-10 w-full rounded-md bg-[#16a34a] text-sm font-semibold text-white transition hover:bg-[#15803d] disabled:opacity-60"
+            >
+              {submitting ? 'Creating account…' : 'Sign up'}
+            </button>
+          </form>
 
-        <p className="mt-5 text-center text-xs text-slate-400">
-          Already registered?{' '}
-          <Link to="/login" className="font-semibold text-[#00ff87] hover:underline">
-            Sign in
-          </Link>
-        </p>
+          <p className="mt-6 text-xs text-[#9aa6b2]">
+            Already have an account?{' '}
+            <Link to="/login" className="font-medium text-[#4ade80] hover:underline">
+              Log in
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

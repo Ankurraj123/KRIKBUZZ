@@ -1,6 +1,7 @@
-import { Sparkles, Cpu, Database, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import AIChat from '../components/AIChat';
 import { useApp } from '../context/AppContext';
+import TeamFlag from '../components/TeamFlag';
 
 export default function AskAI() {
   const { matches, selectedMatchId } = useApp();
@@ -9,74 +10,81 @@ export default function AskAI() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2.5 font-display text-2xl font-extrabold text-white sm:text-3xl">
-          <Sparkles className="h-7 w-7 text-[#00e676]" />
-          Ask the Match — AI Assistant
-        </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Query live demo stats, run rates, wickets, and partnerships. Structured for Google Gemini
-          API integration.
-        </p>
+      {/* Simple Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#26303b] pb-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Ask AI
+          </h1>
+          <p className="mt-1 text-sm text-[#9aa6b2]">
+            Ask questions about the match score, top scorers, run rate, or partnerships.
+          </p>
+        </div>
+        <Link
+          to={`/match/${match.id}`}
+          className="text-xs font-medium text-[#4ade80] hover:underline"
+        >
+          Back to Match Centre →
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
+        {/* Friendly Chat Interface */}
         <div className="xl:col-span-8">
           <AIChat />
         </div>
 
-        <aside className="space-y-4 xl:col-span-4">
-          <div className="glass-panel rounded-3xl p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-display text-sm font-bold text-white">
-              <Database className="h-4 w-4 text-[#00e676]" />
-              Active Context Feed
+        {/* Simple Match Information Sidebar */}
+        <aside className="xl:col-span-4">
+          <div className="border-b border-[#26303b] pb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-[#9aa6b2]">
+              Current Match
             </h2>
-            <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between rounded-xl bg-slate-900/70 px-3 py-2">
-                <span className="text-slate-400">Fixture</span>
-                <span className="font-semibold text-white">
-                  {match.teamA.shortName} vs {match.teamB.shortName}
-                </span>
-              </div>
-              <div className="flex justify-between rounded-xl bg-slate-900/70 px-3 py-2">
-                <span className="text-slate-400">Current Score</span>
-                <span className="font-mono font-bold text-[#00ff87]">
-                  {battingTeam.score} ({battingTeam.overs})
-                </span>
-              </div>
-              <div className="flex justify-between rounded-xl bg-slate-900/70 px-3 py-2">
-                <span className="text-slate-400">Current Run Rate</span>
-                <span className="font-mono font-semibold text-white">{battingTeam.crr}</span>
-              </div>
-              {match.partnership && (
-                <div className="flex justify-between rounded-xl bg-slate-900/70 px-3 py-2">
-                  <span className="text-slate-400">Partnership</span>
-                  <span className="font-mono font-semibold text-white">
-                    {match.partnership.runs} ({match.partnership.balls})
-                  </span>
-                </div>
-              )}
-            </div>
           </div>
 
-          <div className="glass-panel rounded-3xl p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-display text-sm font-bold text-white">
-              <Cpu className="h-4 w-4 text-cyan-300" />
-              Backend Integration Ready
-            </h2>
-            <p className="text-xs leading-relaxed text-slate-400">
-              In production, questions route through{' '}
-              <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-[#00ff87]">
-                cricketApi.askMatchAI()
-              </code>{' '}
-              in <code className="text-slate-300">src/services/api.js</code> to an Express
-              endpoint powered by Gemini with grounded match JSON context.
-            </p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300">
-              <Zap className="h-3.5 w-3.5 shrink-0" />
-              <span>Demo engine responds instantly using live client state</span>
-            </div>
+          <div className="mt-4 flex items-center gap-2.5">
+            <TeamFlag code={match.teamA.code} shortName={match.teamA.shortName} size="sm" />
+            <span className="text-sm font-semibold text-white">{match.teamA.name}</span>
+            <span className="text-xs text-[#6b7785]">vs</span>
+            <TeamFlag code={match.teamB.code} shortName={match.teamB.shortName} size="sm" />
+            <span className="text-sm font-semibold text-white">{match.teamB.name}</span>
           </div>
+          <p className="mt-1 text-xs text-[#6b7785]">
+            {match.format} · {match.venue}
+          </p>
+
+          <dl className="mt-4 divide-y divide-[#26303b] text-sm">
+            <div className="flex items-center justify-between py-3">
+              <dt className="text-[#9aa6b2]">Score</dt>
+              <dd className="font-semibold text-white tabular-nums">
+                {battingTeam.score} ({battingTeam.overs} ov)
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <dt className="text-[#9aa6b2]">Run rate</dt>
+              <dd className="font-semibold text-white tabular-nums">
+                {battingTeam.crr || '0.00'}
+              </dd>
+            </div>
+            {battingTeam.rrr && (
+              <div className="flex items-center justify-between py-3">
+                <dt className="text-[#9aa6b2]">Required rate</dt>
+                <dd className="font-semibold text-amber-400 tabular-nums">{battingTeam.rrr}</dd>
+              </div>
+            )}
+            {match.partnership && (
+              <div className="flex items-center justify-between py-3">
+                <dt className="text-[#9aa6b2]">Partnership</dt>
+                <dd className="font-semibold text-white tabular-nums">
+                  {match.partnership.runs} ({match.partnership.balls})
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <p className="mt-4 text-xs leading-relaxed text-[#6b7785]">
+            Answers are drawn from the stored scorecard and ball-by-ball records for the selected match.
+          </p>
         </aside>
       </div>
     </div>

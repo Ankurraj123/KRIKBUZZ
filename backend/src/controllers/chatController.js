@@ -6,6 +6,8 @@ export async function sendChat(req, res, next) {
       matchId: req.params.id,
       user: req.user,
       text: req.body?.text,
+      category: req.body?.category,
+      imageUrl: req.body?.imageUrl,
     });
     return res.status(201).json({ message });
   } catch (err) {

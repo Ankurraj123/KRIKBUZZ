@@ -1,50 +1,45 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy-950: #050811;
-  --color-navy-900: #090e1c;
-  --color-navy-850: #0d1426;
-  --color-navy-800: #111a30;
-  --color-navy-700: #1a2644;
-  --color-electric: #00e676;
-  --color-electric-bright: #00ff87;
-  --color-electric-dim: #00b259;
+  --color-canvas: #101418;
+  --color-surface: #161c22;
+  --color-surface-alt: #1c242c;
+  --color-border-subtle: #26303b;
+  --color-turf: #16a34a;
+  --color-turf-light: #4ade80;
+  --color-amber-event: #f59e0b;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "Inter", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html {
-    background-color: #050811;
-    color: #f1f5f9;
+    background-color: #101418;
+    color: #e6edf3;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #050811;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 230, 118, 0.08), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(56, 189, 248, 0.05), transparent 55%);
+    background-color: #101418;
     min-height: 100vh;
     overflow-x: hidden;
   }
 
-  /* Custom sleek scrollbars */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
-    background: #090e1c;
+    background: #101418;
   }
   ::-webkit-scrollbar-thumb {
-    background: #1e2d4f;
+    background: #2c3744;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #00e676;
+    background: #3d4b5c;
   }
 }
 
@@ -52,54 +47,47 @@
   font-variant-numeric: tabular-nums;
 }
 
-.glass-panel {
-  background: linear-gradient(145deg, rgba(17, 26, 48, 0.88), rgba(9, 14, 28, 0.94));
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  backdrop-filter: blur(12px);
+/* Soft editorial surface (replaces old glowing glass-panel) */
+.kb-surface {
+  background-color: #161c22;
+  border: 1px solid #26303b;
 }
 
-.glass-panel-hover {
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+.kb-surface-hover {
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.glass-panel-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 230, 118, 0.38);
-  box-shadow: 0 12px 32px -12px rgba(0, 230, 118, 0.18);
-}
-
-.electric-glow {
-  box-shadow: 0 0 24px -6px rgba(0, 230, 118, 0.45);
+.kb-surface-hover:hover {
+  border-color: #3a4756;
+  background-color: #192028;
 }
 
 .live-dot {
   position: relative;
   display: inline-flex;
-  width: 8px;
-  height: 8px;
-}
-
-.live-dot::before {
-  content: "";
-  position: absolute;
-  inset: 0;
+  width: 7px;
+  height: 7px;
   border-radius: 9999px;
-  background: #00e676;
-  animation: krikbuzz-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  background: #ef4444;
+  flex-shrink: 0;
 }
 
 .live-dot::after {
   content: "";
-  position: relative;
-  width: 8px;
-  height: 8px;
+  position: absolute;
+  inset: 0;
   border-radius: 9999px;
-  background: #00ff87;
+  background: #ef4444;
+  animation: krikbuzz-live-pulse 2s ease-out infinite;
 }
 
-@keyframes krikbuzz-ping {
-  75%, 100% {
-    transform: scale(2.1);
+@keyframes krikbuzz-live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
     opacity: 0;
   }
 }
@@ -110,4 +98,85 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Clean Light Theme (Classic Cricbuzz green header + neutral light canvas) */
+html.theme-cricbuzz,
+html.theme-cricbuzz body {
+  background-color: #eef1f4;
+  color: #17202a;
+}
+
+html.theme-cricbuzz header {
+  background-color: #008766 !important;
+  border-color: #006f54 !important;
+  color: #ffffff;
+}
+
+html.theme-cricbuzz header .kb-topbar-link,
+html.theme-cricbuzz header button,
+html.theme-cricbuzz header a {
+  color: #ffffff;
+}
+
+html.theme-cricbuzz aside {
+  background-color: #ffffff !important;
+  border-color: #dce1e7 !important;
+}
+
+html.theme-cricbuzz aside a,
+html.theme-cricbuzz aside p,
+html.theme-cricbuzz aside span {
+  color: #24303c;
+}
+
+html.theme-cricbuzz .kb-surface,
+html.theme-cricbuzz .bg-\[\#161c22\],
+html.theme-cricbuzz .bg-\[\#13181e\],
+html.theme-cricbuzz .bg-\[\#101418\] {
+  background-color: #ffffff !important;
+  border-color: #dce1e7 !important;
+}
+
+html.theme-cricbuzz main .bg-\[\#1c242c\],
+html.theme-cricbuzz main .bg-\[\#182028\] {
+  background-color: #f4f6f8 !important;
+  border-color: #dce1e7 !important;
+}
+
+html.theme-cricbuzz main .border-\[\#26303b\],
+html.theme-cricbuzz main .divide-\[\#26303b\] > :not(:last-child) {
+  border-color: #dce1e7 !important;
+}
+
+html.theme-cricbuzz main .text-white,
+html.theme-cricbuzz main .text-\[\#e6edf3\],
+html.theme-cricbuzz footer .text-white {
+  color: #111827 !important;
+}
+
+html.theme-cricbuzz main .text-\[\#9aa6b2\] {
+  color: #4b5563 !important;
+}
+
+html.theme-cricbuzz main .text-\[\#6b7785\] {
+  color: #6b7280 !important;
+}
+
+html.theme-cricbuzz main .text-\[\#4ade80\],
+html.theme-cricbuzz main .text-\[\#22c55e\] {
+  color: #007a5c !important;
+}
+
+/* Keep hero banner overlay text readable white over photography in light mode */
+html.theme-cricbuzz .hero-banner,
+html.theme-cricbuzz .hero-banner .text-white,
+html.theme-cricbuzz .hero-banner .text-\[\#e6edf3\],
+html.theme-cricbuzz .hero-banner .text-slate-200,
+html.theme-cricbuzz .hero-banner .text-slate-300 {
+  color: #ffffff !important;
+}
+
+html.theme-cricbuzz .hero-banner .text-\[\#4ade80\] {
+  color: #86efac !important;
 }

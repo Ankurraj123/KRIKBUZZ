@@ -42,12 +42,14 @@ export function formatChatMessage(doc) {
     avatar: doc.userName.slice(0, 2).toUpperCase(),
     tag: doc.userRole === 'admin' ? 'ADMIN' : 'FAN',
     text: doc.text,
+    category: doc.category || 'match',
+    imageUrl: doc.imageUrl || '',
     moderationProvider: doc.moderationProvider,
     createdAt: doc.createdAt,
   };
 }
 
-export async function postChatMessage({ matchId, user, text }) {
+export async function postChatMessage({ matchId, user, text, category = 'match', imageUrl = '' }) {
   const trimmed = String(text || '').trim();
   if (!trimmed) {
     throw new HttpError(400, 'Chat message text is required.');
@@ -55,6 +57,11 @@ export async function postChatMessage({ matchId, user, text }) {
   if (trimmed.length > 500) {
     throw new HttpError(400, 'Chat message must be 500 characters or fewer.');
   }
+
+  const allowedCategories = new Set(['match', 'meme', 'poll', 'story']);
+  const safeCategory = allowedCategories.has(category) ? category : 'match';
+  const safeImageUrl =
+    typeof imageUrl === 'string' && imageUrl.length <= 400000 ? imageUrl.trim() : '';
 
   const matchExists = await Match.exists({ matchId });
   if (!matchExists) {
@@ -76,6 +83,8 @@ export async function postChatMessage({ matchId, user, text }) {
     userName: user.name,
     userRole: user.role,
     text: trimmed,
+    category: safeCategory,
+    imageUrl: safeImageUrl,
     moderationProvider: moderation.provider,
   });
 

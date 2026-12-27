@@ -7,6 +7,12 @@ const chatMessageSchema = new mongoose.Schema(
     userName: { type: String, required: true },
     userRole: { type: String, enum: ['fan', 'admin'], default: 'fan' },
     text: { type: String, required: true, maxlength: 500 },
+    category: {
+      type: String,
+      enum: ['match', 'meme', 'poll', 'story'],
+      default: 'match',
+    },
+    imageUrl: { type: String, default: '' },
     moderationProvider: { type: String, enum: ['gemini', 'local', 'none'], default: 'gemini' },
   },
   { timestamps: true }
