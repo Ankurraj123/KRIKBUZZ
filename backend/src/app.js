@@ -5,6 +5,23 @@ import { env } from './config/env.js';
 import apiRouter from './routes/index.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
+function isOriginAllowed(origin, allowedOrigins) {
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  return allowedOrigins.some((pattern) => {
+    const normalizedPattern = pattern.replace(/\/+$/, '');
+    if (normalizedPattern === '*' || normalizedPattern === normalizedOrigin) {
+      return true;
+    }
+    if (normalizedPattern.includes('*')) {
+      const escaped = normalizedPattern
+        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*');
+      return new RegExp(`^${escaped}$`).test(normalizedOrigin);
+    }
+    return false;
+  });
+}
+
 export function createApp() {
   const app = express();
 
@@ -13,7 +30,7 @@ export function createApp() {
     cors({
       origin(origin, callback) {
         if (!origin) return callback(null, true);
-        if (env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
+        if (isOriginAllowed(origin, env.corsOrigins)) {
           return callback(null, true);
         }
         return callback(new Error(`CORS blocked for origin: ${origin}`));
