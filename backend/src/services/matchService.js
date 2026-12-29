@@ -1,9 +1,43 @@
+import crypto from 'crypto';
 import { Match } from '../models/Match.js';
 import { Ball } from '../models/Ball.js';
 import { createDemoMatchDoc, applyDeliveryToMatch } from './cricketEngine.js';
 import { wsHub, formatBallForWire } from './wsHub.js';
 import { generateBallCommentary, generateInningsSummary } from './geminiService.js';
 import { lockOverPredictions, scoreCompletedOver } from './predictionService.js';
+import { acquireMutexWithWait, releaseLease } from './lockService.js';
+
+const MAX_DELIVERY_ATTEMPTS = 5;
+
+function isDuplicateKeyError(err) {
+  return Boolean(
+    err && (err.code === 11000 || err.code === 11001 || /E11000/i.test(err.message || ''))
+  );
+}
+
+function sanitizeMatchForUpdate(doc) {
+  const { _id, __v, createdAt, updatedAt, ...rest } = doc;
+  return rest;
+}
+
+/**
+ * Ensures Match.lastSeq is never lower than `minSeq` or the highest persisted Ball.seq.
+ */
+export async function reconcileMatchSeq(matchId, minSeq = 0) {
+  const maxBall = await Ball.findOne({ matchId }).sort({ seq: -1 }).select({ seq: 1 }).lean();
+  const targetSeq = Math.max(Number(minSeq) || 0, maxBall?.seq || 0);
+  if (targetSeq <= 0) return 0;
+
+  const updated = await Match.findOneAndUpdate(
+    { matchId, lastSeq: { $lt: targetSeq } },
+    { $set: { lastSeq: targetSeq } },
+    { new: true, lean: true }
+  );
+  if (updated) return updated.lastSeq;
+
+  const current = await Match.findOne({ matchId }).select({ lastSeq: 1 }).lean();
+  return current?.lastSeq || targetSeq;
+}
 
 // Per-match mutex so concurrent simulate requests never produce duplicate seq numbers
 const matchLocks = new Map();
@@ -79,10 +113,27 @@ export function serializeMatchForClient(m) {
 }
 
 export async function ensureDemoMatchExists(matchId = 'demo') {
-  const existing = await Match.findOne({ matchId });
-  if (existing) return existing;
-  const doc = createDemoMatchDoc(matchId, 0, 1, '');
-  return Match.create(doc);
+  const maxBall = await Ball.findOne({ matchId }).sort({ seq: -1 }).select({ seq: 1 }).lean();
+  const maxSeq = maxBall?.seq || 0;
+
+  let existing = await Match.findOne({ matchId });
+  if (existing) {
+    if ((existing.lastSeq || 0) < maxSeq) {
+      await reconcileMatchSeq(matchId, maxSeq);
+      existing = await Match.findOne({ matchId });
+    }
+    return existing;
+  }
+
+  const doc = createDemoMatchDoc(matchId, maxSeq, 1, '');
+  try {
+    return await Match.create(doc);
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      return Match.findOne({ matchId });
+    }
+    throw err;
+  }
 }
 
 export async function getAllMatches() {
@@ -187,62 +238,122 @@ function dispatchAsyncInningsSummary(snapshot) {
  */
 export function deliverBall(matchId, outcomeInput = null) {
   return withMatchLock(matchId, async () => {
-    let match = await Match.findOne({ matchId }).lean();
-    if (!match) {
-      if (matchId === 'demo') {
-        match = (await ensureDemoMatchExists(matchId)).toObject();
-      } else {
-        const err = new Error(`Match "${matchId}" not found.`);
-        err.status = 404;
+    const lockKey = `deliver:${matchId}`;
+    const lockOwner = crypto.randomUUID();
+    const lockAcquired = await acquireMutexWithWait(lockKey, lockOwner, {
+      leaseMs: 5000,
+      waitMs: 2500,
+      pollMs: 20,
+    });
+
+    try {
+      let savedBall = null;
+      let persistedMatch = null;
+      let prevMatchSnapshot = null;
+      let ballPayload = null;
+      let completedOverInfo = null;
+      let matchLooped = false;
+
+      for (let attempt = 1; attempt <= MAX_DELIVERY_ATTEMPTS; attempt += 1) {
+        let match = await Match.findOne({ matchId }).lean();
+        if (!match) {
+          if (matchId === 'demo') {
+            match = (await ensureDemoMatchExists(matchId)).toObject();
+          } else {
+            const err = new Error(`Match "${matchId}" not found.`);
+            err.status = 404;
+            throw err;
+          }
+        }
+
+        // Heal lastSeq if it fell behind persisted balls (e.g., after a crash)
+        const maxBall = await Ball.findOne({ matchId }).sort({ seq: -1 }).select({ seq: 1 }).lean();
+        const maxBallSeq = maxBall?.seq || 0;
+        if ((match.lastSeq || 0) < maxBallSeq) {
+          await reconcileMatchSeq(matchId, maxBallSeq);
+          match = await Match.findOne({ matchId }).lean();
+        }
+
+        const delivery = applyDeliveryToMatch(match, outcomeInput);
+        const expectedPrevSeq = match.lastSeq || 0;
+
+        // Atomically claim the next sequence and persist match state via CAS on lastSeq
+        const claimed = await Match.findOneAndUpdate(
+          { matchId, lastSeq: expectedPrevSeq },
+          { $set: sanitizeMatchForUpdate(delivery.updatedMatch) },
+          { new: true, lean: true }
+        );
+
+        if (!claimed) {
+          // Another process advanced the match concurrently; retry with fresh state
+          continue;
+        }
+
+        try {
+          savedBall = await Ball.create(delivery.ballPayload);
+          persistedMatch = claimed;
+          prevMatchSnapshot = match;
+          ballPayload = delivery.ballPayload;
+          completedOverInfo = delivery.completedOverInfo;
+          matchLooped = delivery.matchLooped;
+          break;
+        } catch (err) {
+          if (isDuplicateKeyError(err)) {
+            // Advance lastSeq past the conflicting seq so we never retry the same seq
+            await reconcileMatchSeq(matchId, delivery.ballPayload.seq);
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      if (!savedBall || !persistedMatch) {
+        const err = new Error(
+          `Failed to allocate unique ball sequence for match "${matchId}" after ${MAX_DELIVERY_ATTEMPTS} attempts.`
+        );
+        err.status = 409;
         throw err;
       }
-    }
 
-    const { updatedMatch, ballPayload, completedOverInfo, matchLooped } = applyDeliveryToMatch(
-      match,
-      outcomeInput
-    );
+      // Broadcast IMMEDIATELY to all connected WebSocket clients (<1s latency, never blocked by Gemini)
+      wsHub.broadcastBall(matchId, savedBall);
+      wsHub.broadcastMatchUpdate(matchId, serializeMatchForClient(persistedMatch));
 
-    // 1. Persist ball record first with strictly unique (matchId, seq)
-    const savedBall = await Ball.create(ballPayload);
-
-    // 2. Persist updated match state
-    await Match.replaceOne({ matchId }, updatedMatch);
-
-    // 3. Broadcast IMMEDIATELY to all connected WebSocket clients (<1s latency, never blocked by Gemini)
-    wsHub.broadcastBall(matchId, savedBall);
-    wsHub.broadcastMatchUpdate(matchId, serializeMatchForClient(updatedMatch));
-
-    // 4. Lock predictions as soon as an over starts, and score when an over completes
-    try {
-      await lockOverPredictions(matchId, ballPayload.cycle, ballPayload.innings, ballPayload.over);
-      if (completedOverInfo) {
-        await scoreCompletedOver(
-          matchId,
-          completedOverInfo.cycle,
-          completedOverInfo.innings,
-          completedOverInfo.over
-        );
+      // Lock predictions as soon as an over starts, and score when an over completes
+      try {
+        await lockOverPredictions(matchId, ballPayload.cycle, ballPayload.innings, ballPayload.over);
+        if (completedOverInfo) {
+          await scoreCompletedOver(
+            matchId,
+            completedOverInfo.cycle,
+            completedOverInfo.innings,
+            completedOverInfo.over
+          );
+        }
+      } catch (err) {
+        if (process.env.NODE_ENV !== 'test') {
+          console.error('[Prediction Hook Error]', err.message);
+        }
       }
-    } catch (err) {
-      if (process.env.NODE_ENV !== 'test') {
-        console.error('[Prediction Hook Error]', err.message);
+
+      // Async non-blocking Gemini commentary
+      dispatchAsyncCommentary(savedBall.toObject());
+
+      // G2: Async non-blocking AI innings summary with 3 highlights when an innings ends
+      if (ballPayload.inningsCompleted) {
+        const snapshot = buildInningsSnapshot(prevMatchSnapshot, ballPayload.innings);
+        dispatchAsyncInningsSummary(snapshot);
+      }
+
+      return {
+        ball: formatBallForWire(savedBall),
+        match: serializeMatchForClient(persistedMatch),
+        matchLooped,
+      };
+    } finally {
+      if (lockAcquired) {
+        await releaseLease(lockKey, lockOwner).catch(() => {});
       }
     }
-
-    // 5. Async non-blocking Gemini commentary
-    dispatchAsyncCommentary(savedBall.toObject());
-
-    // 6. G2: Async non-blocking AI innings summary with 3 highlights when an innings ends
-    if (ballPayload.inningsCompleted) {
-      const snapshot = buildInningsSnapshot(match, ballPayload.innings);
-      dispatchAsyncInningsSummary(snapshot);
-    }
-
-    return {
-      ball: formatBallForWire(savedBall),
-      match: serializeMatchForClient(updatedMatch),
-      matchLooped,
-    };
   });
 }
